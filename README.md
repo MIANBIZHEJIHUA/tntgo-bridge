@@ -40,8 +40,8 @@
 当前仓库只包含源码，不提供预构建的公众下载包。请在自己的 Mac 上构建：
 
 ```bash
-git clone <你的仓库地址> tntgo-driver
-cd tntgo-driver
+git clone https://github.com/MIANBIZHEJIHUA/tntgo-bridge.git
+cd tntgo-bridge
 
 ./scripts/setup-local-signing.sh   # 只需运行一次：创建本地代码签名证书
 ./scripts/build.sh                 # 运行测试 + release 构建 + 音频驱动 + App 打包/签名
