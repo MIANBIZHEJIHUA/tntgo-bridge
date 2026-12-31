@@ -1,0 +1,7 @@
+/* 简体中文 bundle metadata. */
+
+"CFBundleDisplayName" = "TNT Go 伴侣";
+"CFBundleName" = "TNT Go 伴侣";
+"NSInputMonitoringUsageDescription" = "读取 TNT Go 键盘、触控板复合接口和屏幕触摸接口的原始报告，用于语音键映射、触控板、屏幕触控与虚拟键盘。";
+"NSAccessibilityUsageDescription" = "发送语音键、指针、触控板、屏幕触控、虚拟键盘与音量控制相关的输入事件。";
+"NSHumanReadableCopyright" = "版权所有 © 2026 TNT Go Bridge 贡献者。GPL-3.0-only。";

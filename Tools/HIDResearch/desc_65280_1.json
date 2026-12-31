@@ -1,0 +1,9 @@
+{
+  "product": "Smartisan TNT go",
+  "vendorID": 12750,
+  "productID": 20737,
+  "primaryUsagePage": 65280,
+  "primaryUsage": 1,
+  "reportDescriptor": "0600ff0901a1018512150026ff001901290295157508810285111901290296091075089102c00902a1018514150026ff0019012902952075088102851319012902954275089102c0",
+  "transport": "USB"
+}

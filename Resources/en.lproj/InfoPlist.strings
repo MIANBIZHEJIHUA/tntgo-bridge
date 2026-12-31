@@ -1,0 +1,7 @@
+/* English bundle metadata. */
+
+"CFBundleDisplayName" = "TNT Go Bridge";
+"CFBundleName" = "TNT Go Bridge";
+"NSInputMonitoringUsageDescription" = "Read raw reports from the TNT Go keyboard, touchpad and touchscreen interfaces for voice-key mapping, the trackpad, screen touch and the floating keyboard.";
+"NSAccessibilityUsageDescription" = "Send voice-key, pointer, trackpad, screen touch, floating keyboard and volume-control input events.";
+"NSHumanReadableCopyright" = "Copyright © 2026 TNT Go Bridge contributors. GPL-3.0-only.";

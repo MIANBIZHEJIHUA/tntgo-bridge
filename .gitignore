@@ -1,0 +1,43 @@
+# Build outputs and local release artifacts
+.build/
+.swiftpm/
+dist/
+DerivedData/
+bin/
+*.dSYM/
+*.xcarchive/
+
+# Local signing material and environment files
+.env
+.env.*
+*.pem
+*.p12
+*.key
+*.cert
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.local
+
+# Logs and crash reports
+*.log
+*.crash
+*.ips
+
+# macOS metadata and resource forks
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors and IDEs
+.vscode/
+.idea/
+xcuserdata/
+*.xcuserstate
+*.swp
+*~
+
+# HID research downloads
+Tools/HIDResearch/upstream/
+Tools/HIDResearch/*.zip
