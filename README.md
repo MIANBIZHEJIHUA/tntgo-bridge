@@ -8,6 +8,8 @@
 
 > 非官方项目，与 Smartisan／字节跳动、Existential Audio、Apple 均无关联。TNT Go 是原硬件产品的名称。
 
+当前发布版本：**v1.0.0**（macOS 13+，Apple Silicon / arm64）。
+
 ## 功能
 
 - **语音键映射**：把 TNT Go 键盘的专用语音键（Report 1 / HID usage `0xAC`）转换为普通按键，默认 **F15**；也可以从 F1–F20、编辑与导航键、字母、数字和符号中选择目标键。支持按住连发。
@@ -21,8 +23,8 @@
 ## 系统要求与测试环境
 
 - **硬件**：Smartisan TNT go（USB VID/PID `31CE:5101`）；键盘、触控板与触屏通过 USB-C 连接。
-- **系统**：目标最低版本为 macOS 13，但完整验证环境为 **macOS 27.3.1、Apple Silicon（arm64）**。其他 macOS 版本和 Intel Mac 尚未完成验证。
-- **工具链**：SwiftPM / Swift 5.9 以上；本机实际使用 Swift 6.4.4 与 **Command Line Tools**（无需完整 Xcode）。`scripts/build.sh` 在本机构建当前架构的 App；音频驱动为 arm64 + x86_64 通用二进制。
+- **系统**：macOS 13 或更高；当前发布的 DMG 只支持 **Apple Silicon（arm64）**，不支持 Intel Mac。完整验证环境为 **macOS 27.3.1、Apple Silicon**；其他 macOS 版本尚未完整验证。
+- **工具链（仅源码构建需要）**：SwiftPM / Swift 5.9 以上；本机使用 Swift 6.4.4 与 **Command Line Tools**（无需完整 Xcode）。`scripts/build.sh` 在本机构建当前架构的 App；发布脚本 `scripts/package-dmg.sh` 只接受 arm64 构建产物。
 - **权限**：输入监控、辅助功能；安装或卸载虚拟声卡时需要管理员密码。
 
 ## 权限
@@ -35,9 +37,35 @@
 
 在 **系统设置 → 隐私与安全性** 中授予“输入监控”和“辅助功能”。应用不需要关闭 SIP，不安装内核扩展，也不使用 DriverKit entitlement；普通运行时不需要 root。
 
-## 安装与构建
+## 安装
 
-当前仓库只包含源码，不提供预构建的公众下载包。请在自己的 Mac 上构建：
+### 从 GitHub Releases 安装（推荐）
+
+从 [Releases](https://github.com/MIANBIZHEJIHUA/tntgo-bridge/releases/latest) 下载最新安装包（当前为 `v1.0.0`）：
+
+- `TNT-Go-Bridge-1.0.0-arm64.dmg`：Apple Silicon 安装包。
+- `SHA256SUMS.txt`：DMG 的 SHA-256 校验值，可用 `shasum -a 256 -c SHA256SUMS.txt` 核对（需先进入下载目录）。
+
+安装步骤：
+
+1. 打开 DMG，把 `TNT Go Bridge.app` 拖到右侧的 Applications（应用程序）文件夹。
+2. 从“应用程序”启动。应用只显示在菜单栏，不占用程序坞。
+3. 首次打开如果被 macOS 阻止：本发布包使用项目本地自签名证书，**没有经过 Apple 公证**。请先尝试打开一次应用，随后在“系统设置 → 隐私与安全性”中滚动到“安全性”区域，找到关于 TNT Go Bridge 的提示并点击“**仍要打开**”，按系统要求输入管理员密码或使用 Touch ID 确认，然后再次打开应用。
+
+   如果系统提示应用“已损坏 / 无法打开”，只有在核对 `SHA256SUMS.txt` 且确认文件来自本项目 Releases 页面后，才建议在终端执行下面的命令清除下载隔离属性作为兜底（这等价于绕过 Gatekeeper 检查）：
+
+   ```bash
+   xattr -dr com.apple.quarantine "/Applications/TNT Go Bridge.app"
+   ```
+
+4. 在“系统设置 → 隐私与安全性”中授予输入监控和辅助功能权限。
+5. 从菜单栏图标打开设置：在“状态”页确认权限；按需调整选项；在“音频”页安装虚拟声卡（需要管理员密码），音频服务重启后点击“启用软件音量”。
+
+DMG 内的“安装说明.txt”也包含同样的中文/英文说明。由于应用未经过 Apple 公证，每台新 Mac 首次打开时都需要通过“系统设置 → 隐私与安全性”手动放行；这不影响系统的权限授权流程。
+
+### 从源码构建
+
+也可以在自己的 Apple Silicon Mac 上从源码构建：
 
 ```bash
 git clone https://github.com/MIANBIZHEJIHUA/tntgo-bridge.git
@@ -52,7 +80,7 @@ cd tntgo-bridge
 
 - `scripts/build.sh` 输出到 `dist/`（已被 `.gitignore` 忽略）。构建时会剥离调试符号并检查 App 中不含 `/Users/` 或 `/home/` 绝对路径，避免把本机用户名、工作目录等带入产物。
 - 本地签名证书名为 `TNT Go Driver Local Signing`（保留旧内部名称以兼容已有权限）。稳定签名可让“输入监控/辅助功能”授权在重新构建后继续有效；没有该证书时脚本会回退到 ad-hoc 签名，此时需要重新授权。
-- 这个本地自签名证书**不是**面向公众分发的 Developer ID，也没有经过 Apple 公证。若以后要提供可直接下载的 Release 二进制，应使用 Developer ID 签名、Hardened Runtime 并公证；当前项目不发布预编译包。
+- 当前 Release 的 DMG 同样使用这个本地自签名证书，**不是** Apple Developer ID，也没有经过 Apple 公证。若未来需要更顺畅的公开分发体验，应改用 Developer ID 签名、Hardened Runtime 并经过 Apple 公证。
 - `scripts/build.sh` 支持 `--skip-tests`（跳过单元测试）和 `--setup-signing`（构建前初始化本地签名）。
 
 安装完成后，按提示授予权限，从菜单栏图标打开设置。详细步骤：
@@ -123,13 +151,13 @@ cd tntgo-bridge
 
 ## 已知限制
 
-- 当前完整验证环境为 macOS 27.3.1 / Apple Silicon；**Intel Mac 和其他系统版本未验证**。从本机源码构建的 App 架构取决于构建所用的 Mac。
+- 当前发布仅支持 **Apple Silicon（arm64）**，不支持 Intel Mac；完整验证环境为 macOS 27.3.1 / Apple Silicon，其他 macOS 版本尚未完整验证。从源码构建的 App 架构取决于构建所用的 Mac。
 - 多指系统手势依赖 macOS 27 上的非公开 `CGEvent` 字段与装饰事件负载；系统更新可能导致行为变化。
 - 键盘触控板没有惯性滚动与捏合缩放；三指拖移和三指滑动互斥；五指及以上不触发多指手势。
 - 同时连接 TNT Go 和妙控板时，妙控板的悬停/放大手势可能失效。这是 TNT Go 自带 Touch Pad HID 集合与 macOS 的仲裁冲突，退出本应用后仍可能出现，本项目当前不修复。
 - 自检（`./scripts/run-selftest.sh`）覆盖权限、按键注入、指针、点击、滚动与拖拽，**不覆盖**触控板 HID 解析、屏幕触控、悬浮键盘和音频路径；这些功能由单元测试和实机使用验证。
 - 虚拟声卡在系统声音设置中的设备名保持为“TNT Go 音量”；英文界面用 “TNT Go Volume” 描述同一设备。
-- 不提供公共预编译包。把本地构建的 App 分享给其他 Mac 时，Gatekeeper 会按未公证应用处理，且 TCC 权限需要在对方机器上重新授予。
+- GitHub Releases 中的 DMG/App 使用本地自签名证书，**未经过 Apple 公证**；其他 Mac 首次打开时需通过“系统设置 → 隐私与安全性”点击“仍要打开”（只有核对 SHA-256 并确认来源后，才考虑清除 quarantine 属性的兜底方式）。输入监控/辅助功能权限仍需要在每台 Mac 上重新授予。
 
 ## 构建、测试与自检
 
@@ -137,10 +165,13 @@ cd tntgo-bridge
 swift test                          # 单元测试
 ./scripts/build.sh                  # 测试 + 构建 + 打包 + 本地签名
 ./scripts/build.sh --skip-tests     # 只构建应用
+./scripts/package-dmg.sh            # 生成 dist/TNT-Go-Bridge-<version>-arm64.dmg 和 SHA256SUMS.txt
 ./scripts/run-selftest.sh           # 对已安装应用运行端到端事件自检
 ```
 
 当前基线：**47 项单元测试（5 个测试套件）**全部通过；已安装应用的中英文 `--self-test` 均为 **11/11** 通过。
+
+`scripts/package-dmg.sh` 要求 App 主程序和内嵌音频驱动均为 arm64 且独立签名有效。它会创建包含 App、Applications 快捷方式和“安装说明.txt”的 DMG，用本地证书签名 DMG，并挂载验证版本、架构、App/驱动签名与路径清洁情况，最后生成 `SHA256SUMS.txt`。
 
 `scripts/run-selftest.sh` 会启动已安装应用的 `--self-test` 模式：创建临时窗口捕获点击，监听会话事件并核对注入的按键、指针、点击、滚动和拖动事件，同时写入 `selftest.log`。
 
@@ -177,7 +208,7 @@ tntgo-driver/
 │   ├── BlackHole/         # 修改过的 BlackHole v0.7.1（GPLv3）
 │   └── TouchMyMacCore/    # TouchMyMac v2.1.2 触屏核心（MIT）
 ├── Resources/             # 图标、菜单栏模板、中英本地化字符串
-├── scripts/               # 签名、构建、安装、自检、卸载
+├── scripts/               # 签名、构建、DMG 打包、安装、自检、卸载
 ├── LICENSES/              # 第三方许可证全文
 ├── LICENSE                # 项目许可证（GPL-3.0-only）
 ├── NOTICE                 # 版权归属说明

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="0.1.0"
+VERSION="1.0.0"
 BUILD_NUMBER="1"
 BUNDLE_ID="com.tntgo.macdriver"
 APP_NAME="TNT Go Bridge"
@@ -31,6 +31,21 @@ echo "== Building release binary =="
 swift build -c release --product TNTGoDriver -Xswiftc -gnone
 BIN_DIR="$(swift build -c release --show-bin-path -Xswiftc -gnone)"
 ./scripts/build-audio-driver.sh
+
+SIGN_IDENTITY="${TNTGO_SIGN_IDENTITY:-}"
+if [[ -z "$SIGN_IDENTITY" ]]; then
+    SIGN_IDENTITY="$(security find-identity "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null \
+        | sed -n "s/^ *[0-9]*) \([A-F0-9]\{40\}\) \"$IDENTITY_NAME\".*/\1/p" | head -1 || true)"
+fi
+if [[ -n "$SIGN_IDENTITY" ]]; then
+    codesign --force --sign "$SIGN_IDENTITY" "$PWD/dist/TNTGoDriverAudio.driver" >/dev/null
+    echo "Signed audio driver with local identity: $IDENTITY_NAME"
+else
+    echo "⚠ No local signing identity found; using ad-hoc signatures."
+    echo "  Run scripts/setup-local-signing.sh once, then rebuild, so macOS keeps permissions across rebuilds."
+    codesign --force --sign - "$PWD/dist/TNTGoDriverAudio.driver" >/dev/null
+fi
+codesign --verify --strict "$PWD/dist/TNTGoDriverAudio.driver"
 
 rm -rf "$APP"
 rm -rf "dist/TNT Go Driver.app"
@@ -99,20 +114,14 @@ if LC_ALL=C grep -R -a -q -E '/(Users|home)/[^/[:space:]]+' "$APP/Contents"; the
     exit 1
 fi
 
-SIGN_IDENTITY="${TNTGO_SIGN_IDENTITY:-}"
 if [[ -z "$SIGN_IDENTITY" ]]; then
-    SIGN_IDENTITY="$(security find-identity "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null \
-        | sed -n "s/^ *[0-9]*) \([A-F0-9]\{40\}\) \"$IDENTITY_NAME\".*/\1/p" | head -1 || true)"
-fi
-if [[ -z "$SIGN_IDENTITY" ]]; then
-    echo "⚠ No local signing identity found; using ad-hoc signature."
-    echo "  Run scripts/setup-local-signing.sh once, then rebuild, so macOS keeps permissions across rebuilds."
     codesign --force --sign - --identifier "$BUNDLE_ID" "$APP" >/dev/null
 else
     codesign --force --sign "$SIGN_IDENTITY" --identifier "$BUNDLE_ID" "$APP" >/dev/null
     echo "Signed with local identity: $IDENTITY_NAME"
 fi
-codesign --verify --strict "$APP"
+codesign --verify --deep --strict "$APP"
+codesign --verify --strict "$APP/Contents/Resources/TNTGoDriverAudio.driver"
 
 echo "Built: $PWD/$APP"
 codesign -dvv "$APP" 2>&1 | grep -E 'Identifier=|Authority=|CDHash=|Signature=' | head -6 || true
